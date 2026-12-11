@@ -1,0 +1,326 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Practitioner Service",
+    "description": "Коллекция для тестирования CRUD API справочника врачей (FHIR R5).\n\nПеременные:\n- baseUrl — адрес API (по умолчанию http://localhost:8080)\n- practitionerId — заполняется автоматически после Create Practitioner",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "practitionerId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Create Practitioner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "",
+              "const json = pm.response.json();",
+              "pm.test('Response is FHIR Practitioner', () => {",
+              "  pm.expect(json.resourceType).to.eql('Practitioner');",
+              "});",
+              "pm.test('Has id', () => pm.expect(json.id).to.be.a('string'));",
+              "",
+              "pm.collectionVariables.set('practitionerId', json.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Иван\",\n  \"lastName\": \"Иванов\",\n  \"phone\": \"+79001112233\",\n  \"speciality\": \"Терапевт\",\n  \"placeOfWork\": \"ГКБ №1\",\n  \"email\": \"ivanov@clinic.ru\",\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "Get Practitioner by ID (FHIR)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('resourceType = Practitioner', () => pm.expect(json.resourceType).to.eql('Practitioner'));",
+              "pm.test('Has name', () => pm.expect(json.name).to.be.an('array').that.is.not.empty);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/{{practitionerId}}?format=fhir",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "{{practitionerId}}"],
+          "query": [
+            { "key": "format", "value": "fhir" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Practitioner by ID (plain)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Has firstName', () => pm.expect(json.firstName).to.be.a('string'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/{{practitionerId}}?format=plain",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "{{practitionerId}}"],
+          "query": [
+            { "key": "format", "value": "plain" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Search Practitioners (FHIR Bundle)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Bundle searchset', () => {",
+              "  pm.expect(json.resourceType).to.eql('Bundle');",
+              "  pm.expect(json.type).to.eql('searchset');",
+              "});",
+              "pm.test('Has total', () => pm.expect(json.total).to.be.a('number'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners?_count=10&_offset=0",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners"],
+          "query": [
+            { "key": "_count", "value": "10" },
+            { "key": "_offset", "value": "0" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Search by lastName",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners?lastName=Иванов&_count=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners"],
+          "query": [
+            { "key": "lastName", "value": "Иванов" },
+            { "key": "_count", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Search by speciality & isActive",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners?speciality=Терапевт&isActive=true",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners"],
+          "query": [
+            { "key": "speciality", "value": "Терапевт" },
+            { "key": "isActive", "value": "true" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Full-text search (q)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Bundle returned', () => pm.expect(json.resourceType).to.eql('Bundle'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners?q=Иван",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners"],
+          "query": [
+            { "key": "q", "value": "Иван" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update Practitioner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 (or 409 on stale version)', () => {",
+              "  pm.expect([200, 409]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/{{practitionerId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "{{practitionerId}}"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"+79009998877\",\n  \"placeOfWork\": \"ГКБ №10\",\n  \"isActive\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "Update Practitioner (optimistic concurrency check)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/{{practitionerId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "{{practitionerId}}"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ivanov.new@clinic.ru\",\n  \"version\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "Import batch (Kafka)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 202 Accepted', () => pm.response.to.have.status(202));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/import",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "import"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"sourceEventId\": \"evt-2026-001\",\n      \"firstName\": \"Сергей\",\n      \"lastName\": \"Морозов\",\n      \"phone\": \"+79007778899\",\n      \"speciality\": \"Окулист\",\n      \"placeOfWork\": \"Клиника Зрение\",\n      \"email\": \"morozov@clinic.ru\",\n      \"isActive\": true\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Delete Practitioner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 204 No Content', () => pm.response.to.have.status(204));",
+              "pm.collectionVariables.set('practitionerId', '');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/{{practitionerId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "{{practitionerId}}"]
+        }
+      }
+    },
+    {
+      "name": "Get Practitioner (after delete — expect 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 404 Not Found', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/practitioners/00000000-0000-0000-0000-000000000000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "practitioners", "00000000-0000-0000-0000-000000000000"]
+        }
+      }
+    }
+  ]
+}
